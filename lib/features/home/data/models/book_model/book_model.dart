@@ -1,65 +1,43 @@
 import 'package:bookly/features/home/domain/entities/book_entity.dart';
 
-import 'access_info.dart';
-import 'sale_info.dart';
-import 'search_info.dart';
-import 'volume_info.dart';
+abstract final class BookModel {
+  static String? _text(Object? value) =>
+      value is String && value.trim().isNotEmpty ? value.trim() : null;
 
-class BookModel extends BookEntity {
-  String? kind;
-  String? id;
-  String? etag;
-  String? selfLink;
-  VolumeInfo? volumeInfo;
-  SaleInfo? saleInfo;
-  AccessInfo? accessInfo;
-  SearchInfo? searchInfo;
-
-  BookModel({
-    this.kind,
-    this.id,
-    this.etag,
-    this.selfLink,
-    this.volumeInfo,
-    this.saleInfo,
-    this.accessInfo,
-    this.searchInfo,
-  }) : super(
-         bookid: id!,
-         image: volumeInfo?.imageLinks?.thumbnail ?? '',
-         authorName: volumeInfo?.authors?.first ?? 'No Author',
-         price: 0.0,
-         rating: volumeInfo!.averageRating,
-         title: volumeInfo.title!,
-       );
-
-  factory BookModel.fromJson(Map<String, dynamic> json) => BookModel(
-    kind: json['kind'] as String?,
-    id: json['id'] as String?,
-    etag: json['etag'] as String?,
-    selfLink: json['selfLink'] as String?,
-    volumeInfo: json['volumeInfo'] == null
-        ? null
-        : VolumeInfo.fromJson(json['volumeInfo'] as Map<String, dynamic>),
-    saleInfo: json['saleInfo'] == null
-        ? null
-        : SaleInfo.fromJson(json['saleInfo'] as Map<String, dynamic>),
-    accessInfo: json['accessInfo'] == null
-        ? null
-        : AccessInfo.fromJson(json['accessInfo'] as Map<String, dynamic>),
-    searchInfo: json['searchInfo'] == null
-        ? null
-        : SearchInfo.fromJson(json['searchInfo'] as Map<String, dynamic>),
-  );
-
-  Map<String, dynamic> toJson() => {
-    'kind': kind,
-    'id': id,
-    'etag': etag,
-    'selfLink': selfLink,
-    'volumeInfo': volumeInfo?.toJson(),
-    'saleInfo': saleInfo?.toJson(),
-    'accessInfo': accessInfo?.toJson(),
-    'searchInfo': searchInfo?.toJson(),
-  };
+  static BookEntity? fromJson(Object? row) {
+    if (row is! Map || row['volumeInfo'] is! Map) return null;
+    final info = row['volumeInfo'] as Map;
+    final id = _text(row['id']);
+    final title = _text(info['title']);
+    // Reserve the classic- prefix for local books to avoid bookmark and route collisions.
+    if (id == null ||
+        title == null ||
+        !RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id) ||
+        id.startsWith('classic-')) {
+      return null;
+    }
+    final authors = info['authors'];
+    final name = authors is List
+        ? authors.map(_text).whereType<String>().join(', ')
+        : '';
+    final links = info['imageLinks'];
+    final image = links is Map
+        ? _text(links['thumbnail'] ?? links['smallThumbnail'])
+        : null;
+    final uri = Uri.tryParse(image ?? '');
+    final rating = info['averageRating'];
+    return BookEntity(
+      bookid: id,
+      title: title,
+      authorName: name.isEmpty ? null : name,
+      image:
+          uri != null &&
+              ['http', 'https'].contains(uri.scheme) &&
+              uri.host.isNotEmpty
+          ? uri.replace(scheme: 'https').toString()
+          : null,
+      rating: rating is num && rating >= 0 && rating <= 5 ? rating : null,
+      price: null,
+    );
+  }
 }

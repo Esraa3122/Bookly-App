@@ -8,11 +8,9 @@ class FetchFeaturedBooksUseCase extends NoParamUseCase<List<BookEntity>> {
   final HomeRepo homeRepo;
 
   FetchFeaturedBooksUseCase(this.homeRepo);
-  
+
   @override
   Future<Either<Failure, List<BookEntity>>> call() async {
     return await homeRepo.fetchFeaturedBooks();
   }
-
-
 }

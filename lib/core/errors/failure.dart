@@ -1,53 +1,41 @@
 import 'package:dio/dio.dart';
 
-abstract class Failure {
+class Failure implements Exception {
+  const Failure(this.message, {this.retryAt});
   final String message;
-  Failure(this.message);
-}
+  final DateTime? retryAt;
 
-class ServerFailure extends Failure {
-  ServerFailure(super.message);
-
-  factory ServerFailure.fromDioError(DioError e) {
-    switch (e.type) {
-      case DioExceptionType.connectionTimeout:
-        return ServerFailure('Connection timeout with api server');
-      case DioExceptionType.sendTimeout:
-        return ServerFailure('Send timeout with ApiServer');
-      case DioExceptionType.receiveTimeout:
-        return ServerFailure('Receive timeout with ApiServer');
-      case DioExceptionType.badCertificate:
-        return ServerFailure('BadCertificate with api server');
-      case DioExceptionType.badResponse:
-        return ServerFailure.fromResponse(
-          e.response!.statusCode!,
-          e.response!.data,
+  factory Failure.network(Object error) {
+    if (error is Failure) return error;
+    if (error is DioException) {
+      final status = error.response?.statusCode;
+      if (status == 429) {
+        // The retry timer limits local requests. Only Google can restore the quota.
+        final seconds = int.tryParse(
+          error.response?.headers.value('retry-after') ?? '',
         );
-      case DioExceptionType.cancel:
-        return ServerFailure('Reuest to ApiServer was canceld');
-      case DioExceptionType.connectionError:
-        return ServerFailure('No Internet Connecton');
-      case DioExceptionType.unknown:
-        return ServerFailure('Opps There was an Error, Please try again');
+        return Failure(
+          'Google Books has reached its request limit. Offline reading still works.',
+          retryAt: DateTime.now().add(
+            Duration(
+              seconds: seconds != null && seconds > 0
+                  ? seconds.clamp(1, 86400)
+                  : 60,
+            ),
+          ),
+        );
+      }
+      if (status == 403) {
+        return const Failure(
+          'Google Books declined the request. Check the API key and its restrictions.',
+        );
+      }
     }
-  }
-  factory ServerFailure.fromResponse(int statusCode, dynamic response) {
-    if (statusCode == 404) {
-      return ServerFailure('You request was not found, please try later');
-    } else if (statusCode == 500) {
-      return ServerFailure('There is a problem with server, please try later');
-    } else if (statusCode == 400 || statusCode == 401 || statusCode == 403) {
-      return ServerFailure(response['error']['message']);
-    } else {
-      return ServerFailure('There was an error, please try again');
+    if (error is FormatException) {
+      return const Failure('The online catalog returned unreadable book data.');
     }
+    return const Failure(
+      'Could not reach Google Books. Check your connection and try again.',
+    );
   }
-}
-
-class CacheFailure extends Failure {
-  CacheFailure(super.message);
-}
-
-class NetWorkFailure extends Failure {
-  NetWorkFailure(super.message);
 }

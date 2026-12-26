@@ -1,42 +1,23 @@
-import 'package:bookly/constants.dart';
 import 'package:bookly/core/utils/api_service.dart';
-import 'package:bookly/core/utils/functions/save_books.dart';
-import 'package:bookly/features/home/data/models/book_model/book_model.dart';
-import 'package:bookly/features/home/domain/entities/book_entity.dart';
+import '../../domain/entities/book_entity.dart';
+import '../models/book_model/book_model.dart';
 
-abstract class HomeRemoteDataSource {
-  Future<List<BookEntity>> fetchFeaturedBooks();
-  Future<List<BookEntity>> fetchNewestBooks();
-}
-
-class HomeRemoteDataSourceImpl extends HomeRemoteDataSource {
-  final ApiService apiService;
-  HomeRemoteDataSourceImpl(this.apiService);
-  @override
-  Future<List<BookEntity>> fetchFeaturedBooks() async {
-    var data = await apiService.get(
-      endPoint: 'volumes?filter=free-ebooks&q=programming',
-    );
-    List<BookEntity> books = getBooksList(data);
-    saveBooksData(books, kFeaturedBox);
-    return books;
-  }
-
-  @override
-  Future<List<BookEntity>> fetchNewestBooks() async {
-    var data = await apiService.get(
-      endPoint: 'volumes?filter=free-ebooks&Sorting=newest&q=programming',
-    );
-    List<BookEntity> books = getBooksList(data);
-    saveBooksData(books, kNewestBox);
-    return books;
-  }
-
-  List<BookEntity> getBooksList(Map<String, dynamic> data) {
-    List<BookEntity> books = [];
-    for (var bookMap in data['items']) {
-      books.add(BookModel.fromJson(bookMap));
+class HomeRemoteDataSource {
+  HomeRemoteDataSource(this.api);
+  final ApiService api;
+  Future<List<BookEntity>> load(String query, {bool newest = false}) async {
+    final response = await api.volumes(query, newest: newest);
+    if (response['totalItems'] == 0) return [];
+    final rows = response['items'];
+    if (rows is! List) throw const FormatException('Missing books');
+    final unique = <String, BookEntity>{};
+    for (final item in rows) {
+      final book = BookModel.fromJson(item);
+      if (book != null) unique[book.bookid] = book;
     }
-    return books;
+    if (rows.isNotEmpty && unique.isEmpty) {
+      throw const FormatException('No valid books');
+    }
+    return unique.values.toList();
   }
 }
