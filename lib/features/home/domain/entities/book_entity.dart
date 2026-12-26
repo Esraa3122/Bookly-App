@@ -3,15 +3,15 @@ part 'book_entity.g.dart';
 
 @HiveType(typeId: 0)
 class BookEntity {
-  BookEntity(
-    {required this.bookid,
+  const BookEntity({
+    required this.bookid,
     required this.image,
     required this.title,
     required this.authorName,
     required this.price,
-    required this.rating,}
-  );
-  
+    required this.rating,
+  });
+
   @HiveField(0)
   final String bookid;
   @HiveField(1)
@@ -24,5 +24,4 @@ class BookEntity {
   final num? price;
   @HiveField(5)
   final num? rating;
-
 }
