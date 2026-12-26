@@ -6,6 +6,13 @@
   A Flutter reader with six offline classics, a personal bookshelf and Google Books search.
 </p>
 <p align="center">
+  <a href="https://github.com/Esraa3122/Bookly-App/actions/workflows/flutter.yml"><img alt="Flutter build and tests" src="https://github.com/Esraa3122/Bookly-App/actions/workflows/flutter.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/Esraa3122/Bookly-App/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Esraa3122/Bookly-App?label=release&color=ed855d"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/Esraa3122/Bookly-App/releases/latest"><strong>Download the Android APK and web demo</strong></a> · <a href="https://github.com/Esraa3122/Bookly-App/releases">All releases</a>
+</p>
+<p align="center">
   <a href="#screenshots">Screenshots</a> ·
   <a href="#run-locally">Run locally</a> ·
   <a href="#architecture">Architecture</a> ·
@@ -39,6 +46,16 @@ Open *Pride and Prejudice*, switch to warm paper and stop halfway through a chap
 - **Build a shelf.** Save books, undo a removal and revisit reading history. Online bookmarks keep the book details and open Google Books in your browser.
 - **Read offline.** Jump between chapters, adjust the type size and switch between dark and light paper. Bookly keeps a separate reading position for each classic.
 - **Keep reading during outages.** Cached catalog entries stay visible when a refresh fails. Local Lottie animations explain empty shelves, missing results and errors.
+
+## Downloads and releases
+
+Open the [latest release](https://github.com/Esraa3122/Bookly-App/releases/latest) and expand **Assets**.
+
+- **Android** — Install the `.apk` to try Bookly. The demo uses a temporary development signature. A new build may require uninstalling the previous one, which removes local data. Six classics are available offline.
+- **Web** — Extract the `-web.zip` file. Run `python start.py` with Python 3.9+ or double-click `Start-Web.bat` on Windows.
+- **Checksums** — Download both packages and `SHA256SUMS.txt` into the same directory and run `sha256sum -c SHA256SUMS.txt`.
+
+The [Flutter workflow](.github/workflows/flutter.yml) analyzes and tests pull requests. Pushes to `main` also build both packages. To publish a new release, increase the version before `+` in `pubspec.yaml`. The workflow skips versions that already have a release.
 
 ## Run locally
 
