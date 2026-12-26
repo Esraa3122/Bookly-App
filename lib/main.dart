@@ -1,71 +1,93 @@
-import 'package:bookly/constants.dart';
-import 'package:bookly/core/utils/app_router.dart';
-import 'package:bookly/core/utils/functions/setup_service_locator.dart';
-import 'package:bookly/core/utils/simple_bloc_observer.dart';
-import 'package:bookly/features/home/data/repos/home_repo_impl.dart';
-import 'package:bookly/features/home/domain/entities/book_entity.dart';
-import 'package:bookly/features/home/domain/use_cases/fetch_featured_books_use_case.dart';
-import 'package:bookly/features/home/domain/use_cases/fetch_newest_books_use_case.dart';
-import 'package:bookly/features/home/presentation/manager/featured_books_cubit/featured_books_cubit.dart';
-import 'package:bookly/features/home/presentation/manager/newest_books_cubit/newest_books_cubit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-// import 'package:get/get.dart';
-import 'package:google_fonts/google_fonts.dart';
-import 'package:hive_flutter/adapters.dart';
+import 'package:go_router/go_router.dart';
+import 'package:bookly/constants.dart';
+import 'core/utils/app_router.dart';
+import 'core/utils/functions/setup_service_locator.dart';
+import 'features/home/domain/repos/home_repo.dart';
+import 'features/library/data/reading_store.dart';
+import 'features/library/presentation/manager/library_cubit.dart';
 
-void main() async {
-  await Hive.initFlutter();
-  Hive.registerAdapter(BookEntityAdapter());
-  await Hive.openBox<BookEntity>(kFeaturedBox);
-  await Hive.openBox<BookEntity>(kNewestBox);
-  Bloc.observer = SimpleBlocObserver();
-  runApp(const BooklyApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Restore local state before the splash screen decides whether to show the tour.
+  await setupServiceLocator();
+  runApp(BooklyApp(store: getIt<ReadingStore>(), repo: getIt<HomeRepo>()));
 }
 
-class BooklyApp extends StatelessWidget {
-  const BooklyApp({super.key});
+class BooklyApp extends StatefulWidget {
+  const BooklyApp({super.key, required this.store, required this.repo});
+  final ReadingStore store;
+  final HomeRepo repo;
+  @override
+  State<BooklyApp> createState() => _BooklyAppState();
+}
+
+class _BooklyAppState extends State<BooklyApp> {
+  late final GoRouter router = AppRouter.create();
+  @override
+  void dispose() {
+    router.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MultiBlocProvider(
-      providers: [
-        BlocProvider(
-          create: (context) {
-            return FeaturedBooksCubit(
-              FetchFeaturedBooksUseCase(getIt.get<HomeRepoImpl>()),
-            )..fetchFeaturedBooks();
-          },
-        ),
-        BlocProvider(
-          create: (context) {
-            return NewestBooksCubit(
-              FetchNewestBooksUseCase(getIt.get<HomeRepoImpl>()),
-            )..fetchNewestBooks();
-          },
-        ),
-      ],
-      child: MaterialApp.router(
-        routerConfig: AppRouter.router,
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData.dark().copyWith(
-          scaffoldBackgroundColor: kPrimaryColor,
-          textTheme: GoogleFonts.montserratTextTheme(
-            ThemeData.dark().textTheme,
+    return RepositoryProvider.value(
+      value: widget.repo,
+      child: BlocProvider(
+        create: (_) => LibraryCubit(widget.store),
+        child: MaterialApp.router(
+          title: 'Bookly',
+          routerConfig: router,
+          builder: (_, child) => Listener(
+            onPointerDown: (_) => Tooltip.dismissAllToolTips(),
+            child: child,
+          ),
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            useMaterial3: true,
+            brightness: Brightness.dark,
+            fontFamily: 'Roboto',
+            colorScheme:
+                ColorScheme.fromSeed(
+                  seedColor: accent,
+                  brightness: Brightness.dark,
+                ).copyWith(
+                  primary: accent,
+                  onPrimary: kPrimaryColor,
+                  surface: kPrimaryColor,
+                ),
+            scaffoldBackgroundColor: kPrimaryColor,
+            tooltipTheme: TooltipThemeData(
+              waitDuration: const Duration(milliseconds: 950),
+              showDuration: const Duration(milliseconds: 1200),
+              exitDuration: Duration.zero,
+              decoration: BoxDecoration(
+                color: const Color(0xff493852),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              textStyle: const TextStyle(color: Colors.white, fontSize: 13),
+            ),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: kPrimaryColor,
+              surfaceTintColor: Colors.transparent,
+            ),
+            bottomSheetTheme: const BottomSheetThemeData(
+              backgroundColor: panel,
+            ),
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(44, 48),
+                textStyle: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
+              ),
+            ),
           ),
         ),
       ),
     );
-
-    // -- Get -- طريقة استخدام
-
-    // GetMaterialApp(
-    //   debugShowCheckedModeBanner: false,
-    //   theme: ThemeData.dark().copyWith(
-    //     scaffoldBackgroundColor: kPrimaryColor,
-    //     textTheme: GoogleFonts.montserratTextTheme(ThemeData.dark().textTheme),
-    //   ),
-    //   home: const SplashView(),
-    // );
   }
 }
