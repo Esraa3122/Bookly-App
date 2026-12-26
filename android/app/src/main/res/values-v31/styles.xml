@@ -1,0 +1,7 @@
+<resources>
+  <style name="LaunchTheme" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowSplashScreenBackground">@color/book_canvas</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@drawable/book_splash</item>
+    <item name="android:windowBackground">@color/book_canvas</item>
+  </style>
+</resources>
